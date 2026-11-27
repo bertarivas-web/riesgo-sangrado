@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c5f6e">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Riesgo de sangrado dental</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Riesgo sangrado">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: one column, sticky step bar with live scores, one step visible at a time, big tap targets for use in consulta */
+:root{
+  --bg:#f3f6f7; --surface:#ffffff; --fg:#14262b; --muted:#56696f; --line:#d5dfe2;
+  --accent:#0c5f6e; --accent-soft:#dcecef; --on-accent:#ffffff;
+  --ok:#1f7a45; --ok-soft:#e1f2e7; --warn:#a15c00; --warn-soft:#fbeed6; --bad:#b3261e; --bad-soft:#f9e1df;
+  --f-body:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1a1d; --surface:#16252a; --fg:#e4eef0; --muted:#9bb0b5; --line:#2a3f45;
+  --accent:#5fc3d3; --accent-soft:#183b42; --on-accent:#08262c;
+  --ok:#6fd39a; --ok-soft:#163626; --warn:#f2b95a; --warn-soft:#3a2b12; --bad:#ff8a80; --bad-soft:#3d1a18; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1a1d; --surface:#16252a; --fg:#e4eef0; --muted:#9bb0b5; --line:#2a3f45;
+  --accent:#5fc3d3; --accent-soft:#183b42; --on-accent:#08262c;
+  --ok:#6fd39a; --ok-soft:#163626; --warn:#f2b95a; --warn-soft:#3a2b12; --bad:#ff8a80; --bad-soft:#3d1a18; color-scheme:dark}
+*{box-sizing:border-box}
+html{padding-top:env(safe-area-inset-top,0px)}
+body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font:16px/1.45 var(--f-body)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+.wrap{max-width:640px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+header .wrap{padding-block:12px 10px;display:grid;gap:10px}
+h1{font-size:1.15rem;margin:0;text-wrap:balance}
+.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.steps button{font:inherit;font-size:.72rem;line-height:1.2;border:1px solid var(--line);background:var(--bg);color:var(--muted);border-radius:10px;padding:7px 4px;cursor:pointer;display:grid;gap:2px;min-width:0}
+.steps button b{font-family:var(--f-mono);font-size:.95rem;color:var(--fg)}
+.steps button[aria-current="step"]{border-color:var(--accent);background:var(--accent-soft);color:var(--fg)}
+main .wrap{padding-block:16px 120px;display:grid;gap:14px}
+h2{font-size:1.3rem;margin:4px 0 0;text-wrap:balance}
+.lead{color:var(--muted);margin:0}
+.group{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.group>summary{list-style:none;padding:14px 16px;font-weight:700;cursor:pointer;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.group>summary::-webkit-details-marker{display:none}
+.group>summary::after{content:"+";font-family:var(--f-mono);color:var(--muted);font-size:1.2rem}
+.group[open]>summary::after{content:"–"}
+.group .count{margin-left:auto;font-size:.8rem;color:var(--accent);font-weight:700}
+.opts{display:grid;border-top:1px solid var(--line)}
+label.opt{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:13px 16px;border-top:1px solid var(--line);cursor:pointer;min-height:56px}
+label.opt:first-child{border-top:0}
+label.opt input{width:22px;height:22px;accent-color:var(--accent);margin:0}
+label.opt small{display:block;color:var(--muted);font-size:.85rem;margin-top:2px}
+label.opt:has(input:checked){background:var(--accent-soft)}
+.pts{font-family:var(--f-mono);font-size:.85rem;color:var(--muted);white-space:nowrap}
+.pill{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:999px;white-space:nowrap}
+.r-bajo{background:var(--ok-soft);color:var(--ok)} .r-moderado{background:var(--warn-soft);color:var(--warn)} .r-alto{background:var(--bad-soft);color:var(--bad)}
+.r-none{background:var(--bg);color:var(--muted);border:1px solid var(--line)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:8px}
+.score{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.score .n{font-family:var(--f-mono);font-size:2.2rem;font-weight:600;line-height:1}
+.score .of{color:var(--muted);font-family:var(--f-mono)}
+.final{border-width:2px;padding:18px}
+.final.lvl-bajo{border-color:var(--ok)} .final.lvl-moderado{border-color:var(--warn)} .final.lvl-alto{border-color:var(--bad)}
+.final .big{font-size:1.5rem;font-weight:700;margin:0;text-wrap:balance}
+.kv{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center;margin:0}
+.kv dt{color:var(--muted)} .kv dd{margin:0;text-align:right}
+ul.notes{margin:0;padding-left:1.1em;display:grid;gap:6px}
+.disclaimer{font-size:.82rem;color:var(--muted)}
+.footer-bar{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+.footer-bar .wrap{padding-block:10px;display:flex;gap:10px}
+.btn{font:inherit;font-weight:700;border-radius:12px;padding:14px 16px;cursor:pointer;border:1px solid var(--line);background:var(--bg);color:var(--fg);flex:1;min-height:52px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);flex:2}
+.btn:focus-visible,.steps button:focus-visible,summary:focus-visible,label.opt:focus-within{outline:3px solid var(--accent);outline-offset:2px}
+.missing{color:var(--warn);font-weight:700}
+.sub{display:grid;gap:10px}
+.q{margin:6px 0 0;font-weight:700}
+.num{font:inherit;font-family:var(--f-mono);font-size:1.4rem;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--fg);width:100%;max-width:220px}
+label.opt input[type=radio]{width:22px;height:22px;accent-color:var(--accent);margin:0}
+ul.recs{margin:0;padding-left:1.1em;display:grid;gap:8px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <h1>Riesgo de sangrado dental</h1>
+    <nav class="steps" aria-label="Pasos">
+      <button type="button" data-go="0" id="tab0"><span>Procedimiento</span><b id="tabv0">–</b></button>
+      <button type="button" data-go="1" id="tab1"><span>HAS-BLED</span><b id="tabv1">0</b></button>
+      <button type="button" data-go="2" id="tab2"><span>CHA₂DS₂-VA</span><b id="tabv2">0</b></button>
+      <button type="button" data-go="3" id="tab3"><span>Tratamiento</span><b id="tabv3">–</b></button>
+      <button type="button" data-go="4" id="tab4"><span>Resultado</span><b id="tabv4">–</b></button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- PASO 1 -->
+  <section class="wrap" data-step="0">
+    <h2>1. Procedimiento dental</h2>
+    <p class="lead">Marca el procedimiento o procedimientos que vas a realizar. Si marcas varios, cuenta el de mayor riesgo.</p>
+    <div id="procList"></div>
+  </section>
+
+  <!-- PASO 2 -->
+  <section class="wrap" data-step="1" hidden>
+    <h2>2. HAS-BLED · riesgo de sangrado del paciente</h2>
+    <p class="lead">Marca lo que tenga el paciente. Cada ítem suma 1 punto (máximo 9).</p>
+    <div class="group"><div class="opts" id="hasbledList"></div></div>
+  </section>
+
+  <!-- PASO 3 -->
+  <section class="wrap" data-step="2" hidden>
+    <h2>3. CHA₂DS₂-VA · riesgo tromboembólico</h2>
+    <p class="lead">Marca lo que tenga el paciente (máximo 8). La edad se marca solo una vez.</p>
+    <div class="group"><div class="opts" id="chaList"></div></div>
+  </section>
+
+  <!-- PASO 4 -->
+  <section class="wrap" data-step="3" hidden>
+    <h2>4. Tratamiento antitrombótico</h2>
+    <p class="lead">¿Qué toma el paciente?</p>
+    <div class="group"><div class="opts">
+      <label class="opt" for="tx0"><input type="radio" name="tx" id="tx0" value="none"><span>Ninguno</span><span></span></label>
+      <label class="opt" for="tx1"><input type="radio" name="tx" id="tx1" value="hbpm"><span>HBPM<small>Heparina de bajo peso molecular</small></span><span></span></label>
+      <label class="opt" for="tx2"><input type="radio" name="tx" id="tx2" value="avk"><span>Antagonistas de la vitamina K<small>Warfarina, acenocumarol (Sintrom)</small></span><span></span></label>
+      <label class="opt" for="tx3"><input type="radio" name="tx" id="tx3" value="acod"><span>ACOD<small>Anticoagulantes orales directos</small></span><span></span></label>
+      <label class="opt" for="tx4"><input type="radio" name="tx" id="tx4" value="simple"><span>Antiagregante simple</span><span></span></label>
+      <label class="opt" for="tx5"><input type="radio" name="tx" id="tx5" value="doble"><span>Doble antiagregación</span><span></span></label>
+    </div></div>
+
+    <div class="sub" data-sub="hbpm" hidden>
+      <p class="q">¿Es un tratamiento temporal?</p>
+      <div class="group"><div class="opts">
+        <label class="opt" for="ht1"><input type="radio" name="hbpmTemp" id="ht1" value="si"><span>Sí</span><span></span></label>
+        <label class="opt" for="ht0"><input type="radio" name="hbpmTemp" id="ht0" value="no"><span>No</span><span></span></label>
+      </div></div>
+      <p class="q">Tipo de dosis</p>
+      <div class="group"><div class="opts">
+        <label class="opt" for="hd0"><input type="radio" name="hbpmDosis" id="hd0" value="prof"><span>Profiláctica</span><span></span></label>
+        <label class="opt" for="hd1"><input type="radio" name="hbpmDosis" id="hd1" value="terap"><span>Terapéutica</span><span></span></label>
+      </div></div>
+    </div>
+
+    <div class="sub" data-sub="avk" hidden>
+      <p class="q">INR (24 h, hasta 72 h, antes del procedimiento)</p>
+      <input type="number" id="inr" inputmode="decimal" step="0.1" min="0" max="15" placeholder="Ej. 2,5" class="num">
+    </div>
+
+    <div class="sub" data-sub="acod" hidden>
+      <p class="q">Pauta del ACOD</p>
+      <div class="group"><div class="opts">
+        <label class="opt" for="ap2"><input type="radio" name="acodPos" id="ap2" value="2"><span>Dos veces al día<small>Apixabán, dabigatrán</small></span><span></span></label>
+        <label class="opt" for="ap1"><input type="radio" name="acodPos" id="ap1" value="1"><span>Una vez al día (por la mañana)<small>Rivaroxabán, edoxabán</small></span><span></span></label>
+      </div></div>
+    </div>
+
+    <div class="sub" data-sub="doble" hidden>
+      <p class="q">¿Es un procedimiento electivo?</p>
+      <div class="group"><div class="opts">
+        <label class="opt" for="el1"><input type="radio" name="electivo" id="el1" value="si"><span>Sí</span><span></span></label>
+        <label class="opt" for="el0"><input type="radio" name="electivo" id="el0" value="no"><span>No</span><span></span></label>
+      </div></div>
+    </div>
+  </section>
+
+  <!-- PASO 5 -->
+  <section class="wrap" data-step="4" hidden>
+    <h2>5. Resultado</h2>
+    <div id="result"></div>
+  </section>
+</main>
+
+<div class="footer-bar">
+  <div class="wrap">
+    <button type="button" class="btn" id="btnPrev">Atrás</button>
+    <button type="button" class="btn primary" id="btnNext">Siguiente</button>
+  </div>
+</div>
+
+<script>
+const LV = ["bajo","moderado","alto"];
+const LVname = {bajo:"Bajo",moderado:"Moderado",alto:"Alto"};
+
+// Tabla del documento (SDCEP). nivel: 0 bajo, 1 moderado, 2 alto
+const PROC = [
+  {g:"Anestesia", items:[[0,"Anestesia local por infiltración, intraligamentosa o troncular"]]},
+  {g:"Restauraciones", items:[[0,"Restauraciones con márgenes supragingivales"],[1,"Restauraciones con márgenes subgingivales"]]},
+  {g:"Endodoncia", items:[[0,"Endodoncia (ortógrada)"],[2,"Cirugía periapical"]]},
+  {g:"Prótesis", items:[[0,"Impresiones y otros procedimientos protésicos"]]},
+  {g:"Ortodoncia", items:[[0,"Colocación y ajuste de aparatos de ortodoncia"]]},
+  {g:"Cirugía oral", items:[
+    [0,"Eliminación con láser de bridas fibrosas"],
+    [1,"Extracciones simples (1 a 3 dientes)"],
+    [1,"Incisión y drenaje de abscesos intraorales"],
+    [1,"Extracción dental con colgajo"],
+    [1,"Escisión con bisturí de bridas fibrosas"],
+    [1,"Elevación de seno maxilar con técnica cerrada"],
+    [2,"Extracciones complejas o más de 3 extracciones a la vez"],
+    [2,"Biopsias"],
+    [2,"Resección de tumores"],
+    [2,"Cirugía preprotésica"],
+    [2,"Elevación de seno maxilar con ventana lateral"]]},
+  {g:"Periodoncia", items:[
+    [0,"Examen periodontal básico"],
+    [0,"Eliminación supragingival de placa, cálculo y tinciones"],
+    [1,"Periodontograma completo de seis puntos"],
+    [1,"Raspado subgingival"],
+    [1,"Alisado radicular"],
+    [2,"Remodelado gingival"],
+    [2,"Alargamiento coronario quirúrgico"],
+    [2,"Cirugía periodontal"]]},
+  {g:"Implantología", items:[
+    [0,"Implante individual con técnica sin colgajo (flapless)"],
+    [1,"Varios implantes con técnica de colgajo"],
+    [2,"Más de 6 implantes simultáneos con técnica de colgajo"]]}
+];
+
+const HASBLED = [
+  ["H","Hipertensión no controlada","PAS > 160 mmHg",1],
+  ["A","Función renal alterada","Diálisis, trasplante renal o creatinina > 2,26 mg/dL (200 µmol/L)",1],
+  ["A","Función hepática alterada","Cirrosis, o bilirrubina > 2× normal con GOT/GPT > 3× normal",1],
+  ["S","Ictus previo","",1],
+  ["B","Sangrado previo o predisposición al sangrado","Hemorragia mayor previa, anemia o trombocitopenia",1],
+  ["L","INR lábil","INR inestable o elevado, o < 60 % del tiempo en rango",1],
+  ["E","Edad > 65 años","",1],
+  ["D","Fármacos que favorecen el sangrado","Antiagregantes o AINE",1],
+  ["D","Alcohol","≥ 8 bebidas a la semana",1]
+];
+
+const CHA = [
+  ["C","Insuficiencia cardiaca","O disfunción ventricular izquierda",1,null],
+  ["H","Hipertensión arterial","",1,null],
+  ["A₂","Edad ≥ 75 años","",2,"edad"],
+  ["D","Diabetes mellitus","",1,null],
+  ["S₂","Ictus, AIT o tromboembolismo previo","",2,null],
+  ["V","Enfermedad vascular","Infarto previo, arteriopatía periférica o placa aórtica",1,null],
+  ["A","Edad 65 a 74 años","",1,"edad"]
+];
+
+// ---- render
+const procList = document.getElementById("procList");
+procList.style.display="grid"; procList.style.gap="10px";
+PROC.forEach((grp,gi)=>{
+  const d=document.createElement("details"); d.className="group"; if(gi===0||gi===5) d.open=true;
+  d.innerHTML=`<summary>${grp.g}<span class="count" id="pc${gi}"></span></summary><div class="opts"></div>`;
+  const box=d.querySelector(".opts");
+  grp.items.forEach(([lv,txt],ii)=>{
+    const id=`p${gi}_${ii}`;
+    const l=document.createElement("label"); l.className="opt"; l.htmlFor=id;
+    l.innerHTML=`<input type="checkbox" id="${id}" data-lv="${lv}" data-g="${gi}" class="proc"><span>${txt}</span><span class="pill r-${LV[lv]}">${LVname[LV[lv]]}</span>`;
+    box.appendChild(l);
+  });
+  procList.appendChild(d);
+});
+function renderList(el,arr,cls){
+  arr.forEach(([k,t,s,p,grp],i)=>{
+    const id=`${cls}${i}`;
+    const l=document.createElement("label"); l.className="opt"; l.htmlFor=id;
+    l.innerHTML=`<input type="checkbox" id="${id}" class="${cls}" data-p="${p}" ${grp?`data-grp="${grp}"`:""}><span><b>${k}</b> · ${t}${s?`<small>${s}</small>`:""}</span><span class="pts">+${p}</span>`;
+    el.appendChild(l);
+  });
+}
+renderList(document.getElementById("hasbledList"),HASBLED,"hb");
+renderList(document.getElementById("chaList"),CHA,"ch");
+
+// age options in CHA are mutually exclusive
+document.getElementById("inr").addEventListener("input",()=>update());
+document.addEventListener("change",e=>{
+  const t=e.target;
+  if(t.dataset.grp && t.checked){
+    document.querySelectorAll(`input[data-grp="${t.dataset.grp}"]`).forEach(o=>{ if(o!==t) o.checked=false; });
+  }
+  update();
+});
+
+// ---- scoring
+function procLevel(){
+  let max=-1;
+  document.querySelectorAll("input.proc:checked").forEach(i=>max=Math.max(max,+i.dataset.lv));
+  return max; // -1 = nada
+}
+const sum=cls=>[...document.querySelectorAll(`input.${cls}:checked`)].reduce((a,i)=>a+ +i.dataset.p,0);
+const hbLevel=s=> s>=3?2:(s>=1?1:0);       // 0 bajo, 1-2 moderado, ≥3 alto
+const chLevel=s=> s>=2?2:(s===1?1:0);      // 0 bajo, 1 moderado, ≥2 alto
+
+function pill(l){return l<0?`<span class="pill r-none">Sin marcar</span>`:`<span class="pill r-${LV[l]}">${LVname[LV[l]]}</span>`}
+
+function update(){
+  const pl=procLevel(), hb=sum("hb"), ch=sum("ch");
+  PROC.forEach((_,gi)=>{
+    const n=document.querySelectorAll(`input.proc[data-g="${gi}"]:checked`).length;
+    document.getElementById("pc"+gi).textContent=n?`${n} marcado${n>1?"s":""}`:"";
+  });
+  document.getElementById("tabv0").textContent=pl<0?"–":LVname[LV[pl]];
+  document.getElementById("tabv1").textContent=hb;
+  document.getElementById("tabv2").textContent=ch;
+
+  const tx=val("tx");
+  document.querySelectorAll(".sub").forEach(d=>d.hidden=d.dataset.sub!==tx);
+  document.getElementById("tabv3").textContent=tx?TXname[tx]:"–";
+  const res=document.getElementById("result");
+  if(pl<0){
+    document.getElementById("tabv4").textContent="–";
+    res.innerHTML=`<div class="card"><p class="missing" style="margin:0">Falta elegir el procedimiento.</p><p class="lead">Vuelve al paso 1 y marca al menos un procedimiento para calcular el resultado.</p></div>`;
+    return;
+  }
+  const hbl=hbLevel(hb), chl=chLevel(ch);
+  const subida = hb>=3 && pl<2;
+  const fin = Math.min(2, pl + (hb>=3?1:0));
+  document.getElementById("tabv4").textContent=LVname[LV[fin]];
+  const recs=txRecs(tx,fin,chl);
+
+  const msgS = [
+    "Procedimiento con poco riesgo de sangrado postoperatorio. Medidas hemostáticas locales habituales.",
+    "Reforzar las medidas hemostáticas locales (compresión, sutura, agentes hemostáticos) y planificar el tratamiento.",
+    "Valorar con el médico responsable antes del procedimiento. Reforzar las medidas hemostáticas locales y valorar hacer el tratamiento por fases."
+  ][fin];
+  const msgT = [
+    "Riesgo tromboembólico bajo.",
+    "Riesgo tromboembólico moderado. No modificar el tratamiento antitrombótico sin consultar al médico prescriptor.",
+    "Riesgo tromboembólico alto. No suspender ni modificar el tratamiento antitrombótico sin consultar al médico prescriptor."
+  ][chl];
+
+  res.innerHTML=`
+  <div class="card final lvl-${LV[fin]}">
+    <span class="lead">Riesgo de sangrado final</span>
+    <p class="big">${LVname[LV[fin]]}</p>
+    <p style="margin:0">${msgS}</p>
+    ${subida?`<p class="lead" style="margin:0">El procedimiento es de riesgo ${LVname[LV[pl]].toLowerCase()}, pero sube un nivel porque el HAS-BLED es ${hb} (≥ 3).</p>`:""}
+  </div>
+  <div class="card">
+    <span class="lead">Qué hacer según el tratamiento${tx?`: <b>${TXlong[tx]}</b>`:""}</span>
+    ${recs}
+  </div>
+  <div class="card">
+    <span class="lead">Riesgo tromboembólico (CHA₂DS₂-VA)</span>
+    <div class="score"><span class="n">${ch}</span><span class="of">/ 8</span>${pill(chl)}</div>
+    <p style="margin:0">${msgT}</p>
+  </div>
+  <div class="card">
+    <dl class="kv">
+      <dt>Procedimiento</dt><dd>${pill(pl)}</dd>
+      <dt>HAS-BLED <span class="pts">${hb} / 9</span></dt><dd>${pill(hbl)}</dd>
+      <dt>CHA₂DS₂-VA <span class="pts">${ch} / 8</span></dt><dd>${pill(chl)}</dd>
+    </dl>
+  </div>
+  <div class="card">
+    <b>Cómo se calcula</b>
+    <ul class="notes">
+      <li>Procedimiento: según la tabla SDCEP. Si hay varios, cuenta el de mayor riesgo.</li>
+      <li>HAS-BLED: 0 bajo, 1–2 moderado, ≥ 3 alto. Si es ≥ 3, el riesgo de sangrado del procedimiento sube un nivel.</li>
+      <li>CHA₂DS₂-VA: 0 bajo, 1 moderado, ≥ 2 alto. Se muestra aparte, como riesgo de trombosis si se retira la anticoagulación.</li>
+      <li>Tratamiento: según el algoritmo. Para ACOD y doble antiagregación, "riesgo de sangrado alto" es el riesgo final alto.</li>
+    </ul>
+    <p class="disclaimer" style="margin:0">Herramienta orientativa. La decisión clínica corresponde al profesional. No se guarda ningún dato del paciente.</p>
+  </div>
+  <button type="button" class="btn" id="btnReset">Nuevo paciente (borrar todo)</button>`;
+  document.getElementById("btnReset").onclick=()=>{
+    reset();
+  };
+}
+
+function reset(){
+  document.querySelectorAll("input[type=checkbox],input[type=radio]").forEach(i=>i.checked=false);
+  document.getElementById("inr").value="";
+  update(); go(0);
+}
+const val=n=>{const i=document.querySelector(`input[name="${n}"]:checked`);return i?i.value:null};
+const TXname={none:"Ninguno",hbpm:"HBPM",avk:"AVK",acod:"ACOD",simple:"Antiag.",doble:"Doble"};
+const TXlong={none:"sin antitrombóticos",hbpm:"HBPM",avk:"antagonistas de la vitamina K",acod:"ACOD",simple:"antiagregante simple",doble:"doble antiagregación"};
+const ok=t=>`<li>${t}</li>`, warn=t=>`<li class="missing">${t}</li>`;
+function txRecs(tx,fin,chl){
+  const L=[];
+  if(!tx) return `<p class="missing" style="margin:0">Falta indicar el tratamiento antitrombótico (paso 4).</p>`;
+  if(tx==="none") L.push(ok("Sin tratamiento antitrombótico. Medidas hemostáticas locales según el riesgo del procedimiento."));
+  if(tx==="hbpm"){
+    const t=val("hbpmTemp"), d=val("hbpmDosis");
+    if(!t) L.push(warn("Falta indicar si el tratamiento es temporal."));
+    else if(t==="si") L.push(ok("Tratamiento temporal: retrasar el tratamiento dental si es posible."));
+    if(!d) L.push(warn("Falta indicar el tipo de dosis."));
+    else if(d==="prof") L.push(ok("Dosis profiláctica: realizar el procedimiento al menos 12 h después de la última dosis."));
+    else L.push(ok("Dosis terapéutica: el médico puede suspender la HBPM 24 h antes del procedimiento."));
+  }
+  if(tx==="avk"){
+    const raw=document.getElementById("inr").value, inr=parseFloat(String(raw).replace(",","."));
+    if(raw===""||isNaN(inr)) L.push(warn("Comprobar el INR 24 h (hasta 72 h) antes del procedimiento e introducirlo."));
+    else if(inr<4) L.push(ok(`INR ${inr.toLocaleString("es-ES")} (&lt; 4,0): continuar la anticoagulación.`));
+    else {
+      L.push(`<li class="missing">INR ${inr.toLocaleString("es-ES")} (≥ 4,0): posponer el tratamiento y ajustar el anticoagulante con el médico.</li>`);
+      if(chl===2) L.push(ok("Riesgo tromboembólico alto: el médico puede valorar terapia puente con HBPM."));
+    }
+  }
+  if(tx==="acod"){
+    if(fin<2) L.push(ok("Riesgo de sangrado bajo: continuar el ACOD."));
+    else {
+      L.push(ok("Riesgo de sangrado alto: programar el procedimiento 4–6 h después de la última dosis."));
+      const p=val("acodPos");
+      if(!p) L.push(warn("Falta indicar la pauta (una o dos veces al día)."));
+      else if(p==="2") L.push(ok("Dos veces al día: omitir la dosis de la mañana."));
+      else L.push(ok("Una vez al día (mañana): retrasar la dosis hasta 4 h después del procedimiento."));
+    }
+  }
+  if(tx==="simple") L.push(ok("Continuar el antiagregante."));
+  if(tx==="doble"){
+    const e=val("electivo");
+    if(!e) L.push(warn("Falta indicar si el procedimiento es electivo."));
+    else if(e==="si") L.push(ok("Procedimiento electivo: retrasarlo hasta terminar la doble antiagregación si es posible."));
+    else {
+      L.push(ok("Procedimiento no electivo: continuar ambos fármacos."));
+      if(fin===2) L.push(ok("Riesgo de sangrado alto: el médico puede suspender el inhibidor P2Y12 5–7 días antes, manteniendo la aspirina."));
+    }
+  }
+  return `<ul class="recs">${L.join("")}</ul>`;
+}
+
+// ---- navigation
+let cur=0;
+function go(n){
+  cur=Math.max(0,Math.min(4,n));
+  document.querySelectorAll("[data-step]").forEach(s=>s.hidden=+s.dataset.step!==cur);
+  document.querySelectorAll(".steps button").forEach(b=>b.toggleAttribute("aria-current",false));
+  document.getElementById("tab"+cur).setAttribute("aria-current","step");
+  document.getElementById("btnPrev").disabled = cur===0;
+  document.getElementById("btnPrev").style.visibility = cur===0?"hidden":"visible";
+  document.getElementById("btnNext").textContent = cur===3?"Ver resultado":(cur===4?"Nuevo paciente":"Siguiente");
+  window.scrollTo(0,0);
+}
+document.querySelectorAll(".steps button").forEach(b=>b.onclick=()=>go(+b.dataset.go));
+document.getElementById("btnPrev").onclick=()=>go(cur-1);
+document.getElementById("btnNext").onclick=()=>{
+  if(cur===4){reset();}
+  else go(cur+1);
+};
+update(); go(0);
+
+if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{});}
+</script>
+
+</body>
+</html>
